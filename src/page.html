@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dr. Denker samen oplossen</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#13201a);--ink:light-dark(#17211b,#edf3ee);--dim:light-dark(#53635a,#a3b5a9);
+--cell:light-dark(#fff,#1d2e25);--line:light-dark(#4c5a52,#6d8577);--yel:light-dark(#f6f58f,#6b6715);--green:light-dark(#1b5e3f,#0c3b27);--sel:light-dark(#d9eee1,#2c5340);--red:#d8483e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+header{background:var(--green);color:#fff;padding:20px 16px 18px}
+header>div,main{max-width:760px;margin:auto}
+h1{font:700 clamp(28px,6vw,40px)/1.05 Georgia,"Source Serif 4",serif;margin:0 0 4px}
+#st{margin:0;font-size:15px}#sh{margin:12px 0 0;display:flex;gap:8px}#sh button{background:none;color:#fff;border-color:#fff9;font-size:15px}
+#sol{position:sticky;top:0;z-index:5;background:var(--yel);padding:8px 16px;border-bottom:1px solid var(--line)}
+#so{max-width:760px;margin:auto;display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px 3px}
+#so span{border-bottom:2px solid var(--line);text-align:center;font-weight:700;line-height:1.35;min-height:1.35em;font-size:clamp(13px,3.6vw,18px)}
+main{padding:16px 10px 120px}
+#g{--s:min(44px,calc((100vw - 20px)/14));position:relative;width:calc(var(--s)*14);height:calc(var(--s)*40 + 1px);margin:auto;touch-action:manipulation}
+.c{scroll-margin:210px 0 90px;position:absolute;width:calc(var(--s) + 1px);height:calc(var(--s) + 1px);border:1px solid var(--line);background:var(--cell);display:grid;place-items:center;
+font-weight:600;font-size:calc(var(--s)*.56);line-height:1;cursor:pointer;user-select:none;-webkit-user-select:none;padding-top:calc(var(--s)*.14)}
+.c.y{background:var(--yel)}.c.w{background:var(--sel)}.c.y.w{background:color-mix(in srgb,var(--yel) 65%,var(--sel))}
+.c.m{color:var(--dim)}
+#g .e{position:absolute;width:var(--s);height:calc(var(--s) + 1px);min-height:0;padding:0;border:0;background:none;color:var(--dim);display:grid;place-items:center}
+.e svg{width:62%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.e[aria-pressed=true]{color:var(--green)}.e[aria-pressed=true] .x{display:none}
+@media(prefers-color-scheme:dark){.e[aria-pressed=true]{color:#7fd0a4}}
+#to{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:6px;z-index:7;font-size:15px}#to:empty{display:none}
+.c.ij{font-size:calc(var(--s)*.46)}
+.c i{position:absolute;top:1px;left:3px;font:500 calc(var(--s)*.3)/1.1 system-ui,sans-serif}
+.c.o{box-shadow:inset 0 0 0 3px var(--who);z-index:1}
+.c.a{outline:3px solid var(--red);outline-offset:-2px;z-index:2}
+#in{position:absolute;width:var(--s);height:var(--s);border:0;padding:0;margin:0;background:none;color:transparent;caret-color:transparent;font-size:16px;outline:0;z-index:3;pointer-events:none}
+#bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;align-items:center;z-index:6}
+#lab{min-width:8.5em;font-weight:600}
+button{font:600 16px system-ui,sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--cell);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--red)}button:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+.p{background:var(--clues) 0 0/500% 800%;aspect-ratio:435/394;border-radius:4px}
+#q{max-width:760px;margin:10px auto 2px;display:flex;gap:10px;align-items:center}
+#qp{width:122px;min-height:0;padding:0;flex:none}#q div{flex:1;min-width:0}#qt{font-weight:600;font-size:15px}
+#qw{display:block;font:600 clamp(14px,4.4vw,22px)/1.3 ui-monospace,monospace;overflow-wrap:anywhere}
+#up{display:block;max-width:760px;margin:0 auto 16px;padding:14px;border:2px dashed var(--line);border-radius:6px}#uf{display:block;margin-top:8px;font:inherit;max-width:100%}
+#all{margin-top:36px}#all h2{font:700 26px/1.1 Georgia,serif;margin:0 0 12px}#all p{font-size:14px;color:var(--dim)}
+#ga{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px 10px}
+#ga button{display:block;width:100%;min-height:0;padding:0;border:0;background:none;text-align:right;font-size:15px}#ga i{display:block}#ga .d{color:var(--dim)}#ga .d i{opacity:.4}
+#ga .now i{outline:3px solid var(--red);outline-offset:1px}
+#big{border:0;padding:0;background:none;width:min(94vw,640px);max-width:none}#big::backdrop{background:#000b}#big .p{display:block;width:100%;min-height:0;padding:0}
+@media(min-width:1080px){.k main{max-width:1200px;display:grid;grid-template-columns:616px 1fr;gap:0 36px;align-items:start}.k #up{grid-column:1/-1}.k #all{margin:0}.k #g{margin:0}.k header>div,.k #so,.k #q{max-width:1180px}}
+@media(max-width:420px){#lab{min-width:0;flex:1}button{padding:0 11px}}
+</style></head><body>
+<header><div><h1>Dr. Denker samen oplossen</h1><p id="st" role="status">Verbinden…</p><p id="sh"><button id="co">Kopieer link</button><button id="nw">Nieuwe sessie</button></p></div></header>
+<div id="sol"><div id="so" role="img" aria-label="Gele kolom"></div>
+<div id="q" hidden><button id="qp" class="p" aria-label="Plaatje vergroten"></button><div><span id="qt"></span><span id="qw"></span></div><button id="qv" aria-label="Vorige">‹</button><button id="qn" aria-label="Volgende">›</button></div></div>
+<main><label id="up" hidden>Er zijn nog geen plaatjes. Kies het bestand met de 40 plaatjes; dit hoeft maar één keer.<input id="uf" type="file" accept="image/jpeg"></label><div id="g"><input id="in" type="text" aria-label="Letter invullen" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"></div>
+<section id="all" hidden><h2>Alle plaatjes</h2><div id="ga"></div><p>©2026 DvhN | LC | Tekeningen: Janneke de Jonge</p></section></main>
+<dialog id="big" aria-label="Plaatje"><button class="p" id="bp" aria-label="Sluiten"></button></dialog>
+<div id="to" role="status"></div>
+<div id="bar"><span id="lab">Kies een vakje</span><button id="ij" title="IJ in één vakje">IJ</button><button id="un" disabled>Herstel</button><button id="cl">Wis woord</button></div>
+<script>
+{
+const ROWS=[[0,10],[0,10],[0,8],[2,8],[2,4],[0,10],[3,7],[2,8],[1,6],[3,10],[1,4],[4,8],[0,11],[0,8],[0,11],[1,6],[0,5],[1,10],[0,8],[1,7],[4,6],[3,5],[1,8],[2,5],[1,5],[0,8],[3,7],[3,5],[1,9],[1,10],[1,9],[4,9],[3,5],[2,9],[2,5],[3,6],[2,10],[2,9],[3,7],[0,6]],$=i=>document.getElementById(i),g=$('g'),inp=$('in'),el={},val={},pend={},undo=[];
+const id=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');
+let cur=null,sent='',v=0,boot='',here={},me='',busy=false,ok=false;
+const so=ROWS.map(()=>$('so').appendChild(document.createElement('span')));
+ROWS.forEach(([s,n],r)=>{for(let c=s;c<s+n;c++){
+  const d=document.createElement('div'),t=document.createElement('b');d.className='c'+(c===4?' y':'');
+  d.style.cssText=`left:calc(var(--s)*${c});top:calc(var(--s)*${r})`;t.style.fontWeight='inherit';
+  if(c===s){const i=document.createElement('i');i.textContent=r+1;d.append(i)}
+  d.append(t);d.t=t;d.onclick=()=>go(r,c);g.append(d);el[r+','+c]=d}});
+const pos=(e,r)=>e.style.backgroundPosition=`${r%5*25}% ${(r/5|0)/7*100}%`;let pics=false;
+const ga=ROWS.map((_,r)=>{const b=document.createElement('button'),i=document.createElement('i');i.className='p';pos(i,r);b.append(i,String(r+1));b.setAttribute('aria-label','Plaatje '+(r+1));b.onclick=()=>go(r,ROWS[r][0]);return $('ga').appendChild(b)});
+function clue(r){const[s,n]=ROWS[r],w=Array.from({length:n},(_,i)=>{const k=r+','+(s+i);return veiled(k)?'•':val[k]||''});ga[r].classList.toggle('d',w.every(Boolean));
+  if(!pics||!cur||cur[0]!==r)return;$('q').hidden=false;pos($('qp'),r);pos($('bp'),r);$('qt').textContent=`${r+1}: ${n} letters`;$('qw').textContent=w.map(x=>x||'_').join(' ')}
+function load(v){if(!base)return;document.body.classList.add('k');const i=new Image(),u=base+'/clues.jpg'+v;
+  i.onload=()=>{pics=true;document.documentElement.style.setProperty('--clues',`url("${u}")`);$('all').hidden=false;$('up').hidden=true;if(!cur)go(0,0,false);else clue(cur[0])};
+  i.onerror=()=>{if(!pics)$('up').hidden=false};i.src=u}
+$('uf').onchange=async()=>{const f=$('uf').files[0],l=$('up').firstChild;if(!f)return;l.textContent='Bezig met uploaden…';
+  try{const m=await createImageBitmap(f);if(m.width!==2175||m.height!==3152)throw Error('Dit is niet het bestand met de 40 plaatjes.');
+    const r=await fetch(base+'/clues.jpg',{method:'PUT',body:f});if(!r.ok&&r.status!==409)throw Error('Uploaden mislukt, probeer het opnieuw.');load('?1')}
+  catch(e){l.textContent=e.message;$('uf').value=''}};
+$('qp').onclick=()=>$('big').showModal();$('big').onclick=()=>$('big').close();
+const jump=d=>{const r=(cur[0]+d+40)%40;go(r,ROWS[r][0])};$('qv').onclick=()=>jump(-1);$('qn').onclick=()=>jump(1);
+for(const b of['qv','qn'])$(b).onpointerdown=e=>e.preventDefault();
+const key=()=>cur?cur[0]+','+cur[1]:'';
+const base=location.pathname.replace(/\/+$/,'');
+// Spoilers: which lines are open is kept in this browser only. Typing on an empty line opens it.
+const LS='kerstpuzzel'+base;let open=new Set(),tt;
+try{const o='kerstpuzzel-2026',s=localStorage.getItem(o);if(s){localStorage.setItem(LS,s);localStorage.removeItem(o)}open=new Set(JSON.parse(localStorage.getItem(LS)))}catch{}
+const keep=()=>{try{localStorage.setItem(LS,JSON.stringify([...open]))}catch{}};
+const veiled=k=>!!val[k]&&!open.has(+k.split(',')[0]);
+const cells=r=>Array.from({length:ROWS[r][1]},(_,i)=>r+','+(ROWS[r][0]+i));
+const eyes=ROWS.map(([s,n],r)=>{const b=document.createElement('button');b.className='e';b.style.cssText=`left:calc(var(--s)*${s+n});top:calc(var(--s)*${r})`;
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="x" d="M4 20 20 4"/></svg>';
+  b.onpointerdown=e=>e.preventDefault();b.onclick=()=>flip(r);return g.appendChild(b)});
+function flip(r){open.has(r)?open.delete(r):open.add(r);keep();eye(r);cells(r).forEach(show)}
+function eye(r){const o=open.has(r),b=eyes[r];b.setAttribute('aria-pressed',o);b.title=(o?'Verberg':'Toon')+' woord '+(r+1);b.setAttribute('aria-label',b.title)}
+ROWS.forEach((_,r)=>eye(r));
+function say(t){$('to').textContent=t;clearTimeout(tt);tt=setTimeout(()=>$('to').textContent='',3500)}
+function show(k){const h=veiled(k),x=h?'•':val[k]||'',d=el[k],[r,c]=k.split(',');d.t.textContent=x;d.classList.toggle('ij',x.length>1);d.classList.toggle('m',h);if(c==='4')so[r].textContent=x;clue(+r)}
+function who(){for(const k in el)el[k].classList.remove('o');
+  for(const p in here)if(p!==me&&el[here[p]]){const d=el[here[p]];d.classList.add('o');d.style.setProperty('--who',`hsl(${parseInt(p,16)%360} 70% 45%)`)}}
+function status(){const n=Object.keys(here).length;$('st').textContent=!ok?'Geen verbinding, opnieuw proberen…':Object.keys(pend).length?'Opslaan…':n>1?n+' mensen online':'Opgeslagen. Alleen jij bent nu online'}
+function go(r,c,f=true){cur=[r,c];const[s,n]=ROWS[r];
+  for(const k in el){const[a,b]=k.split(',');el[k].classList.toggle('w',+a===r);el[k].classList.toggle('a',+a===r&&+b===c)}
+  inp.style.left=`calc(var(--s)*${c})`;inp.style.top=`calc(var(--s)*${r})`;$('lab').textContent=`${r+1}: ${n} letters`;ga.forEach((b,i)=>b.classList.toggle('now',i===r));clue(r);
+  if(f){inp.focus({preventScroll:true});arm();el[key()].scrollIntoView({block:'nearest'})}flush()}
+const arm=()=>{inp.value=' ';try{inp.setSelectionRange(1,1)}catch{}};
+function put(k,x){val[k]=x;pend[k]=x;show(k)}
+function edit(ch){const r=+Object.keys(ch)[0].split(',')[0];
+  if(cells(r).some(veiled)){say(`Iemand heeft woord ${r+1} al (deels) ingevuld. Tik op het oog om het te zien.`);return false}
+  if(!open.has(r))flip(r);
+  const old=Object.keys(ch).filter(k=>(val[k]||'')!==ch[k]);
+  if(old.length){undo.push(old.map(k=>[k,val[k]||'',ch[k]]));$('un').disabled=false;old.forEach(k=>put(k,ch[k]))}status();flush();return true}
+function step(d){const[r,c]=cur,[s,n]=ROWS[r];go(r,Math.max(s,Math.min(s+n-1,c+d)))}
+function type(x){if(!cur)return;if(edit({[key()]:x}))step(1)}
+function back(){if(!cur)return;if(val[key()])edit({[key()]:''});else{step(-1);edit({[key()]:''})}}
+function up(d){let[r,c]=cur;r=(r+d+40)%40;const[s,n]=ROWS[r];go(r,Math.max(s,Math.min(s+n-1,c)))}
+inp.addEventListener('input',e=>{const t=inp.value;arm();if(!t)return back();
+  for(const x of t.normalize('NFKD').toUpperCase().replace(/[^A-Z0-9]/g,''))type(x);if(t===' '&&e.inputType?.startsWith('delete'))back()});
+inp.addEventListener('keydown',e=>{if(!cur||e.ctrlKey&&e.key!=='z'||e.metaKey&&e.key!=='z')return;const[r]=cur,[s,n]=ROWS[r];
+  const f={ArrowLeft:()=>step(-1),ArrowRight:()=>step(1),ArrowUp:()=>up(-1),ArrowDown:()=>up(1),Home:()=>go(r,s),End:()=>go(r,s+n-1),
+    Enter:()=>go((r+1)%40,ROWS[(r+1)%40][0]),Delete:()=>edit({[key()]:''}),Backspace:back,' ':()=>step(1),z:(e.ctrlKey||e.metaKey)&&rev}[e.key];
+  if(f){e.preventDefault();f()}});
+inp.addEventListener('blur',()=>{if(cur)el[key()].classList.remove('a')});
+inp.addEventListener('focus',()=>{if(cur)el[key()].classList.add('a')});
+// Undo only what is still as you left it, so it never overwrites someone else.
+function rev(){const u=undo.pop();if(u&&!open.has(+u[0][0].split(',')[0]))flip(+u[0][0].split(',')[0]);if(u)for(const[k,a,b]of u)if((val[k]||'')===b)put(k,a);$('un').disabled=!undo.length;status();flush()}
+for(const b of['ij','un','cl'])$(b).onpointerdown=e=>e.preventDefault();
+$('ij').onclick=()=>type('IJ');$('un').onclick=rev;
+$('cl').onclick=()=>{if(!cur)return;const[r]=cur,[s,n]=ROWS[r],o={};for(let c=s;c<s+n;c++)o[r+','+c]='';edit(o);go(r,s)};
+let ws=null,n=0,flight=null,last=0,delay=500;
+function flush(){if(!ws||ws.readyState!==1||!ok||flight)return;const k=key();
+  if(!Object.keys(pend).length&&k===sent)return;flight={n:++n,cells:{...pend},cur:k};ws.send(JSON.stringify(flight))}
+function apply(cells,full){if(full)for(const k in el)if(!(k in cells))cells[k]='';
+  for(const k in cells)if(!(k in pend)&&el[k]&&(val[k]||'')!==cells[k]){val[k]=cells[k];show(k)}}
+function connect(){const w=ws=new WebSocket(location.origin.replace(/^http/,'ws')+base+'/ws?id='+id);last=Date.now();
+  w.onmessage=e=>{if(w!==ws)return;last=Date.now();if(e.data==='pong')return;const d=JSON.parse(e.data);
+    if(d.clues)load('?1');if(d.cells)apply(d.cells,d.full);if(d.here){here=d.here;who()}
+    if(d.full){me=d.me;ok=true;delay=500;flight=null;sent=''}
+    if(flight&&d.ack===flight.n){for(const k in flight.cells)if(pend[k]===flight.cells[k])delete pend[k];sent=flight.cur;flight=null}
+    status();flush()};
+  w.onclose=()=>{if(w===ws)again()}}
+function again(){const w=ws;ws=null;ok=false;flight=null;status();try{w.close()}catch{}
+  setTimeout(connect,delay+Math.random()*500);delay=Math.min(delay*2,15000)}
+setInterval(()=>{if(!ws)return;if(Date.now()-last>75000)return again();if(ws.readyState===1)ws.send('ping')},25000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ws&&ws.readyState===1){const t=last;ws.send('ping');setTimeout(()=>{if(ws&&last===t)again()},4000)}});
+$('co').onclick=()=>navigator.clipboard.writeText(location.origin+base).then(()=>say('Link gekopieerd. Iedereen met deze link kan meedoen.'),()=>say('Kopiëren lukte niet. Kopieer het adres uit de adresbalk.'));
+$('nw').onclick=async()=>{const b=$('nw');b.disabled=true;
+  try{const r=await fetch('/new?from='+base.slice(1),{method:'POST'});if(!r.ok)throw 0;location.href='/'+(await r.json()).key}catch{say('Dat lukte niet. Probeer het opnieuw.')}b.disabled=false};
+connect();load('');
+}
+</script></body></html>

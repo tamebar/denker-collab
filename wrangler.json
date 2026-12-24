@@ -1,0 +1,10 @@
+{
+  "name": "kerstpuzzel",
+  "main": "src/main.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "rules": [{ "type": "Text", "globs": ["**/*.html"] }],
+  "durable_objects": { "bindings": [{ "name": "PUZZLE", "class_name": "Puzzle" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Puzzle"] }]
+}

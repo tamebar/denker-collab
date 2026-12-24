@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dr. Denker samen oplossen</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#13201a);--ink:light-dark(#17211b,#edf3ee);--green:light-dark(#1b5e3f,#0c3b27);--yel:light-dark(#f6f58f,#6b6715)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+header{background:var(--green);color:#fff;padding:36px 20px}
+section{background:var(--yel);padding:28px 20px 32px}
+header>div,section>div{max-width:620px;margin:auto}
+h1{font:700 clamp(30px,8vw,46px)/1.05 Georgia,"Source Serif 4",serif;margin:0}
+p{margin:0 0 18px}
+button{font:600 18px system-ui,sans-serif;min-height:52px;padding:0 22px;border:0;border-radius:6px;background:var(--green);color:#fff;cursor:pointer}
+button:focus-visible{outline:3px solid #d8483e;outline-offset:2px}button:disabled{opacity:.6}
+#m{margin:14px 0 0}
+</style></head><body>
+<header><div><h1>Dr. Denker samen oplossen</h1></div></header>
+<section><div><p>Start een nieuwe sessie en deel de link met je medepuzzelaars. Iedereen met die link vult hetzelfde diagram in. Elke sessie staat los van de andere.</p>
+<button id="b">Nieuwe sessie starten</button><p id="m" role="status"></p></div></section>
+<script>
+{
+const b=document.getElementById('b'),m=document.getElementById('m');
+b.onclick=async()=>{b.disabled=true;m.textContent='';
+  try{const r=await fetch('/new',{method:'POST'});if(!r.ok)throw 0;location.href='/'+(await r.json()).key}
+  catch{m.textContent='Dat lukte niet. Probeer het opnieuw.'}b.disabled=false};
+}
+</script></body></html>
