@@ -12,10 +12,10 @@ header>div,main{max-width:760px;margin:auto}
 h1{font:700 clamp(28px,6vw,40px)/1.05 Georgia,"Source Serif 4",serif;margin:0 0 4px}
 #st{margin:0;font-size:15px}#sh{margin:12px 0 0;display:flex;gap:8px}#sh button{background:none;color:#fff;border-color:#fff9;font-size:15px}
 #sol{position:sticky;top:0;z-index:5;background:var(--yel);padding:8px 16px;border-bottom:1px solid var(--line)}
-#so{max-width:760px;margin:auto;display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px 3px}
+#so{max-width:760px;margin:auto;display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr));gap:2px 3px}
 #so span{border-bottom:2px solid var(--line);text-align:center;font-weight:700;line-height:1.35;min-height:1.35em;font-size:clamp(13px,3.6vw,18px)}
 main{padding:16px 10px 120px}
-#g{--s:min(44px,calc((100vw - 20px)/14));position:relative;width:calc(var(--s)*14);height:calc(var(--s)*40 + 1px);margin:auto;touch-action:manipulation}
+#g{--s:min(44px,calc((100vw - 20px)/var(--w)));position:relative;width:calc(var(--s)*var(--w));height:calc(var(--s)*var(--h) + 1px);margin:auto;touch-action:manipulation}
 .c{scroll-margin:210px 0 90px;position:absolute;width:calc(var(--s) + 1px);height:calc(var(--s) + 1px);border:1px solid var(--line);background:var(--cell);display:grid;place-items:center;
 font-weight:600;font-size:calc(var(--s)*.56);line-height:1;cursor:pointer;user-select:none;-webkit-user-select:none;padding-top:calc(var(--s)*.14)}
 .c.y{background:var(--yel)}.c.w{background:var(--sel)}.c.y.w{background:color-mix(in srgb,var(--yel) 65%,var(--sel))}
@@ -44,7 +44,7 @@ button:focus-visible{outline:3px solid var(--red)}button:disabled{opacity:.45;cu
 #ga button{display:block;width:100%;min-height:0;padding:0;border:0;background:none;text-align:right;font-size:15px}#ga i{display:block}#ga .d{color:var(--dim)}#ga .d i{opacity:.4}
 #ga .now i{outline:3px solid var(--red);outline-offset:1px}
 #big{border:0;padding:0;background:none;width:min(94vw,640px);max-width:none}#big::backdrop{background:#000b}#big .p{display:block;width:100%;min-height:0;padding:0}
-@media(min-width:1080px){.k main{max-width:1200px;display:grid;grid-template-columns:616px 1fr;gap:0 36px;align-items:start}.k #up{grid-column:1/-1}.k #all{margin:0}.k #g{margin:0}.k header>div,.k #so,.k #q{max-width:1180px}}
+@media(min-width:1080px){.k main{max-width:1200px;display:grid;grid-template-columns:calc(44px*var(--w)) 1fr;gap:0 36px;align-items:start}.k #up{grid-column:1/-1}.k #all{margin:0}.k #g{margin:0}.k header>div,.k #so,.k #q{max-width:1180px}}
 @media(max-width:420px){#lab{min-width:0;flex:1}button{padding:0 11px}}
 </style></head><body>
 <header><div><h1>Dr. Denker samen oplossen</h1><p id="st" role="status">Verbinden…</p><p id="sh"><button id="co">Kopieer link</button><button id="nw">Nieuwe sessie</button></p></div></header>
@@ -57,12 +57,14 @@ button:focus-visible{outline:3px solid var(--red)}button:disabled{opacity:.45;cu
 <div id="bar"><span id="lab">Kies een vakje</span><button id="ij" title="IJ in één vakje">IJ</button><button id="un" disabled>Herstel</button><button id="cl">Wis woord</button></div>
 <script>
 {
-const ROWS=[[0,10],[0,10],[0,8],[2,8],[2,4],[0,10],[3,7],[2,8],[1,6],[3,10],[1,4],[4,8],[0,11],[0,8],[0,11],[1,6],[0,5],[1,10],[0,8],[1,7],[4,6],[3,5],[1,8],[2,5],[1,5],[0,8],[3,7],[3,5],[1,9],[1,10],[1,9],[4,9],[3,5],[2,9],[2,5],[3,6],[2,10],[2,9],[3,7],[0,6]],$=i=>document.getElementById(i),g=$('g'),inp=$('in'),el={},val={},pend={},undo=[];
+const GRID=__GRID__,ROWS=GRID.rows,K=GRID.key,N=ROWS.length,$=i=>document.getElementById(i),g=$('g'),inp=$('in'),el={},val={},pend={},undo=[];
 const id=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');
 let cur=null,sent='',v=0,boot='',here={},me='',busy=false,ok=false;
+for(const[k,x]of[['--w',Math.max(...ROWS.map(([s,n])=>s+n))+1],['--h',N],['--k',Math.min(20,N)]])document.documentElement.style.setProperty(k,x);
+document.title=document.querySelector('h1').textContent=GRID.title;if(K<0)$('so').style.display='none';
 const so=ROWS.map(()=>$('so').appendChild(document.createElement('span')));
 ROWS.forEach(([s,n],r)=>{for(let c=s;c<s+n;c++){
-  const d=document.createElement('div'),t=document.createElement('b');d.className='c'+(c===4?' y':'');
+  const d=document.createElement('div'),t=document.createElement('b');d.className='c'+(c===K?' y':'');
   d.style.cssText=`left:calc(var(--s)*${c});top:calc(var(--s)*${r})`;t.style.fontWeight='inherit';
   if(c===s){const i=document.createElement('i');i.textContent=r+1;d.append(i)}
   d.append(t);d.t=t;d.onclick=()=>go(r,c);g.append(d);el[r+','+c]=d}});
@@ -70,7 +72,7 @@ const pos=(e,r)=>e.style.backgroundPosition=`${r%5*25}% ${(r/5|0)/7*100}%`;let p
 const ga=ROWS.map((_,r)=>{const b=document.createElement('button'),i=document.createElement('i');i.className='p';pos(i,r);b.append(i,String(r+1));b.setAttribute('aria-label','Plaatje '+(r+1));b.onclick=()=>go(r,ROWS[r][0]);return $('ga').appendChild(b)});
 function clue(r){const[s,n]=ROWS[r],w=Array.from({length:n},(_,i)=>{const k=r+','+(s+i);return veiled(k)?'•':val[k]||''});ga[r].classList.toggle('d',w.every(Boolean));
   if(!pics||!cur||cur[0]!==r)return;$('q').hidden=false;pos($('qp'),r);pos($('bp'),r);$('qt').textContent=`${r+1}: ${n} letters`;$('qw').textContent=w.map(x=>x||'_').join(' ')}
-function load(v){if(!base)return;document.body.classList.add('k');const i=new Image(),u=base+'/clues.jpg'+v;
+function load(v){if(!GRID.kerst)return;document.body.classList.add('k');const i=new Image(),u=base+'/clues.jpg'+v;
   i.onload=()=>{pics=true;document.documentElement.style.setProperty('--clues',`url("${u}")`);$('all').hidden=false;$('up').hidden=true;if(!cur)go(0,0,false);else clue(cur[0])};
   i.onerror=()=>{if(!pics)$('up').hidden=false};i.src=u}
 $('uf').onchange=async()=>{const f=$('uf').files[0],l=$('up').firstChild;if(!f)return;l.textContent='Bezig met uploaden…';
@@ -78,7 +80,7 @@ $('uf').onchange=async()=>{const f=$('uf').files[0],l=$('up').firstChild;if(!f)r
     const r=await fetch(base+'/clues.jpg',{method:'PUT',body:f});if(!r.ok&&r.status!==409)throw Error('Uploaden mislukt, probeer het opnieuw.');load('?1')}
   catch(e){l.textContent=e.message;$('uf').value=''}};
 $('qp').onclick=()=>$('big').showModal();$('big').onclick=()=>$('big').close();
-const jump=d=>{const r=(cur[0]+d+40)%40;go(r,ROWS[r][0])};$('qv').onclick=()=>jump(-1);$('qn').onclick=()=>jump(1);
+const jump=d=>{const r=(cur[0]+d+N)%N;go(r,ROWS[r][0])};$('qv').onclick=()=>jump(-1);$('qn').onclick=()=>jump(1);
 for(const b of['qv','qn'])$(b).onpointerdown=e=>e.preventDefault();
 const key=()=>cur?cur[0]+','+cur[1]:'';
 const base=location.pathname.replace(/\/+$/,'');
@@ -95,7 +97,7 @@ function flip(r){open.has(r)?open.delete(r):open.add(r);keep();eye(r);cells(r).f
 function eye(r){const o=open.has(r),b=eyes[r];b.setAttribute('aria-pressed',o);b.title=(o?'Verberg':'Toon')+' woord '+(r+1);b.setAttribute('aria-label',b.title)}
 ROWS.forEach((_,r)=>eye(r));
 function say(t){$('to').textContent=t;clearTimeout(tt);tt=setTimeout(()=>$('to').textContent='',3500)}
-function show(k){const h=veiled(k),x=h?'•':val[k]||'',d=el[k],[r,c]=k.split(',');d.t.textContent=x;d.classList.toggle('ij',x.length>1);d.classList.toggle('m',h);if(c==='4')so[r].textContent=x;clue(+r)}
+function show(k){const h=veiled(k),x=h?'•':val[k]||'',d=el[k],[r,c]=k.split(',');d.t.textContent=x;d.classList.toggle('ij',x.length>1);d.classList.toggle('m',h);if(+c===K)so[r].textContent=x;clue(+r)}
 function who(){for(const k in el)el[k].classList.remove('o');
   for(const p in here)if(p!==me&&el[here[p]]){const d=el[here[p]];d.classList.add('o');d.style.setProperty('--who',`hsl(${parseInt(p,16)%360} 70% 45%)`)}}
 function status(){const n=Object.keys(here).length;$('st').textContent=!ok?'Geen verbinding, opnieuw proberen…':Object.keys(pend).length?'Opslaan…':n>1?n+' mensen online':'Opgeslagen. Alleen jij bent nu online'}
@@ -113,12 +115,12 @@ function edit(ch){const r=+Object.keys(ch)[0].split(',')[0];
 function step(d){const[r,c]=cur,[s,n]=ROWS[r];go(r,Math.max(s,Math.min(s+n-1,c+d)))}
 function type(x){if(!cur)return;if(edit({[key()]:x}))step(1)}
 function back(){if(!cur)return;if(val[key()])edit({[key()]:''});else{step(-1);edit({[key()]:''})}}
-function up(d){let[r,c]=cur;r=(r+d+40)%40;const[s,n]=ROWS[r];go(r,Math.max(s,Math.min(s+n-1,c)))}
+function up(d){let[r,c]=cur;r=(r+d+N)%N;const[s,n]=ROWS[r];go(r,Math.max(s,Math.min(s+n-1,c)))}
 inp.addEventListener('input',e=>{const t=inp.value;arm();if(!t)return back();
   for(const x of t.normalize('NFKD').toUpperCase().replace(/[^A-Z0-9]/g,''))type(x);if(t===' '&&e.inputType?.startsWith('delete'))back()});
 inp.addEventListener('keydown',e=>{if(!cur||e.ctrlKey&&e.key!=='z'||e.metaKey&&e.key!=='z')return;const[r]=cur,[s,n]=ROWS[r];
   const f={ArrowLeft:()=>step(-1),ArrowRight:()=>step(1),ArrowUp:()=>up(-1),ArrowDown:()=>up(1),Home:()=>go(r,s),End:()=>go(r,s+n-1),
-    Enter:()=>go((r+1)%40,ROWS[(r+1)%40][0]),Delete:()=>edit({[key()]:''}),Backspace:back,' ':()=>step(1),z:(e.ctrlKey||e.metaKey)&&rev}[e.key];
+    Enter:()=>go((r+1)%N,ROWS[(r+1)%N][0]),Delete:()=>edit({[key()]:''}),Backspace:back,' ':()=>step(1),z:(e.ctrlKey||e.metaKey)&&rev}[e.key];
   if(f){e.preventDefault();f()}});
 inp.addEventListener('blur',()=>{if(cur)el[key()].classList.remove('a')});
 inp.addEventListener('focus',()=>{if(cur)el[key()].classList.add('a')});

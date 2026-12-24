@@ -1,28 +1,129 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dr. Denker samen oplossen</title>
+<title>Samen puzzelen</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#13201a);--ink:light-dark(#17211b,#edf3ee);--green:light-dark(#1b5e3f,#0c3b27);--yel:light-dark(#f6f58f,#6b6715)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#13201a);--ink:light-dark(#17211b,#edf3ee);--green:light-dark(#1b5e3f,#0c3b27);--yel:light-dark(#f6f58f,#6b6715);--line:light-dark(#4c5a52,#6d8577);--cell:light-dark(#fff,#1d2e25)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
 header{background:var(--green);color:#fff;padding:36px 20px}
-section{background:var(--yel);padding:28px 20px 32px}
+section{padding:28px 20px 32px}section:first-of-type{background:var(--yel)}
 header>div,section>div{max-width:620px;margin:auto}
 h1{font:700 clamp(30px,8vw,46px)/1.05 Georgia,"Source Serif 4",serif;margin:0}
+h2{font:700 24px/1.15 Georgia,"Source Serif 4",serif;margin:0 0 8px}
 p{margin:0 0 18px}
-button{font:600 18px system-ui,sans-serif;min-height:52px;padding:0 22px;border:0;border-radius:6px;background:var(--green);color:#fff;cursor:pointer}
-button:focus-visible{outline:3px solid #d8483e;outline-offset:2px}button:disabled{opacity:.6}
-#m{margin:14px 0 0}
+button{font:600 17px system-ui,sans-serif;min-height:48px;padding:0 20px;border:0;border-radius:6px;background:var(--green);color:#fff;cursor:pointer}
+button.s{background:none;color:var(--ink);border:1px solid var(--line);min-height:44px;padding:0 14px;font-size:16px}
+button:focus-visible,input:focus-visible{outline:3px solid #d8483e;outline-offset:2px}button:disabled{opacity:.6}
+label{display:block;font-weight:600;margin:0 0 18px}
+input{display:block;font:inherit;font-size:16px;margin-top:6px;max-width:100%}#ti{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--cell);color:var(--ink)}
+canvas{display:block;max-width:100%;max-height:45vh;margin:0 0 10px;border:1px solid var(--line);touch-action:none;cursor:crosshair}
+.r{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 22px}
+#ed{overflow:auto hidden;margin-bottom:4px;padding-bottom:1px}#ed div{display:flex}
+#ed i{flex:none;width:26px;height:26px;margin:0 -1px -1px 0;border:1px solid transparent;font:500 11px/1 system-ui,sans-serif;padding:2px 0 0 3px;cursor:pointer}
+#ed i.n{cursor:default;text-align:right;padding:7px 5px 0 0;width:30px}#ed i.o{border-color:var(--line);background:var(--cell)}#ed i.y{background:var(--yel)}#ed i.h{border-bottom-color:var(--line);text-align:center;padding:7px 0 0}
+[hidden]{display:none!important}
 </style></head><body>
-<header><div><h1>Dr. Denker samen oplossen</h1></div></header>
-<section><div><p>Start een nieuwe sessie en deel de link met je medepuzzelaars. Iedereen met die link vult hetzelfde diagram in. Elke sessie staat los van de andere.</p>
-<button id="b">Nieuwe sessie starten</button><p id="m" role="status"></p></div></section>
+<header><div><h1>Samen puzzelen</h1></div></header>
+<section><div><h2>Dr. Denker Kerstpuzzel 2026</h2><p>Start een nieuwe sessie en deel de link met je medepuzzelaars. Iedereen met die link vult hetzelfde diagram in. Elke sessie staat los van de andere.</p>
+<button id="b">Nieuwe sessie starten</button></div></section>
+<section><div><h2>Een andere puzzel</h2><p>Voor puzzels met één woord per regel. Kies een schermafbeelding of foto van het lege antwoorddiagram, dan leest deze pagina het raster uit. De afbeelding blijft op je eigen apparaat.</p>
+<label>Afbeelding van het diagram<input id="f" type="file" accept="image/*"></label>
+<div class="r"><button class="s" id="z">Zelf tekenen, zonder afbeelding</button></div>
+<div id="cv" hidden><canvas id="c"></canvas><p>Klopt het niet? Sleep een kader om alleen het diagram.</p></div>
+<p id="m" role="status"></p>
+<div id="e" hidden><h2>Controleer het raster</h2><p>Tik naast een regel om die langer te maken, of op het eerste of laatste vakje om dat weg te halen. Tik op een cijfer boven een kolom om de oplossingskolom te kiezen.</p>
+<div id="ed"></div><div class="r"><button class="s" id="ra">Regel erbij</button><button class="s" id="rd">Laatste regel weg</button></div>
+<label>Naam van de puzzel<input id="ti" maxlength="60" value="Samen puzzelen"></label>
+<button id="g">Sessie met dit raster starten</button></div></div></section>
 <script>
 {
-const b=document.getElementById('b'),m=document.getElementById('m');
-b.onclick=async()=>{b.disabled=true;m.textContent='';
-  try{const r=await fetch('/new',{method:'POST'});if(!r.ok)throw 0;location.href='/'+(await r.json()).key}
-  catch{m.textContent='Dat lukte niet. Probeer het opnieuw.'}b.disabled=false};
+const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d',{willReadFrequently:true}),say=t=>$('m').textContent=t;
+let bmp=null,rows=[],key=-1,box=null,seen=[];
+const med=a=>a.sort((p,q)=>p-q)[a.length>>1];
+
+// Boxes are light areas closed in by thin darker lines. T is how much darker a line must be than its surroundings.
+function areas(D,w,h,T){
+  const d=new Uint8Array(w*h),I=new Float64Array((w+1)*(h+1)),R=9,L=new Uint8Array(w*h),out=[],st=new Int32Array(w*h);
+  for(let i=0;i<w*h;i++)d[i]=255-Math.max(D[4*i],D[4*i+1],D[4*i+2]);
+  for(let y=0,i=0;y<h;y++)for(let s=0,u=0;u<w;u++,i++){s+=d[i];I[(y+1)*(w+1)+u+1]=I[y*(w+1)+u+1]+s}
+  for(let y=0,i=0;y<h;y++){const a=Math.max(0,y-R)*(w+1),b=Math.min(h,y+R+1)*(w+1);
+    for(let u=0;u<w;u++,i++){const l=Math.max(0,u-R),r=Math.min(w,u+R+1);L[i]=d[i]*(r-l)*(b-a)/(w+1)>I[b+r]-I[b+l]-I[a+r]+I[a+l]+T*(r-l)*(b-a)/(w+1)?1:0}}
+  for(let i=0;i<w*h;i++){if(L[i])continue;let n=0,k=0,sum=0,x0=w,x1=0,y0=h,y1=0;st[n++]=i;L[i]=1;
+    while(n){const j=st[--n],u=j%w,y=(j-u)/w;k++;sum+=d[j];if(u<x0)x0=u;if(u>x1)x1=u;if(y<y0)y0=y;if(y>y1)y1=y;
+      if(u&&!L[j-1])L[j-1]=1,st[n++]=j-1;if(u<w-1&&!L[j+1])L[j+1]=1,st[n++]=j+1;if(y&&!L[j-w])L[j-w]=1,st[n++]=j-w;if(y<h-1&&!L[j+w])L[j+w]=1,st[n++]=j+w}
+    const bw=x1-x0+1,bh=y1-y0+1;if(bw>7&&bh>7&&k>.5*bw*bh&&sum<140*k)out.push({x:x0,y:y0,w:bw,h:bh})}
+  return out}
+
+function lattice(a){
+  const q=a.filter(b=>b.w/b.h>.7&&b.w/b.h<1.45).sort((p,r)=>p.h-r.h);let best=[];
+  for(let i=0,j=0;i<q.length;i++){while(j<q.length&&q[j].h<=q[i].h*1.25)j++;if(j-i>best.length)best=q.slice(i,j)}
+  if(best.length<4)return[];
+  const w=med(best.map(b=>b.w)),h=med(best.map(b=>b.h)),gap=(p,s,o,t)=>{const g=[];for(const b of best.slice(0,400)){let m=1e9;for(const e of best){const u=e[p]-b[p];if(u>.8*s&&u<1.6*s&&Math.abs(e[o]-b[o])<.3*t)m=Math.min(m,u)}if(m<1e9)g.push(m)}return g.length?med(g):s*1.06};
+  const px=gap('x',w,'y',h),py=gap('y',h,'x',w),t=[];
+  // Where a faint line was missed, two or more boxes come out as one: split them again.
+  for(const b of a){const k=Math.round((b.w+px-w)/px),j=Math.round((b.h+py-h)/py);if(k<1||j<1||k*j>12||Math.abs(b.w+px-w-k*px)>.25*px||Math.abs(b.h+py-h-j*py)>.25*py)continue;
+    for(let r=0;r<j;r++)for(let u=0;u<k;u++)t.push({x:b.x+(u+.5)*b.w/k,y:b.y+(r+.5)*b.h/j,w,h})}
+  if(t.length>4000)return[];
+  let top=[];
+  for(const s of t){if(s.v)continue;s.v=1;s.r=s.c=0;const g=[s];
+    for(let i=0;i<g.length;i++)for(const e of t){if(e.v)continue;const dx=e.x-g[i].x,dy=e.y-g[i].y;if(Math.abs(dx)>2.4*px||Math.abs(dy)>2.4*py)continue;
+      const u=Math.round(dx/px),r=Math.round(dy/py);if(Math.abs(dx-u*px)<.3*px&&Math.abs(dy-r*py)<.3*py){e.v=1;e.r=g[i].r+r;e.c=g[i].c+u;g.push(e)}}
+    if(g.length>top.length)top=g}
+  top.px=px;top.py=py;return top}
+
+// Second pass: next to each found box, look at the exact spot where another would be, for lines too faint for the first.
+// Measures the lower right part of a box, since a printed number sits in the top left.
+function extend(t,D,w,h){
+  const{px,py}=t,dk=(u,y)=>{u=Math.round(u);y=Math.round(y);if(u<0||y<0||u>=w||y>=h)return 0;const p=4*(y*w+u);return 255-Math.max(D[p],D[p+1],D[p+2])};
+  const avg=(X,Y,v,p)=>{let s=0;for(let i=0;i<9;i++)s+=v?dk(X,Y+(i*.05-.02)*p):dk(X+(i*.05-.02)*p,Y);return s/9};
+  const line=(X,Y,v)=>{const p=v?px:py,o=v?py:px,at=k=>v?avg(X+k*p,Y,1,o):avg(X,Y+k*p,0,o);let m=0;for(let k=-.12;k<.121;k+=.04)m=Math.max(m,at(k));return m-Math.max(at(-.27),at(.27))};
+  const rim=(X,Y)=>[line(X-px/2,Y,1),line(X+px/2,Y,1),line(X,Y-py/2,0),line(X,Y+py/2,0)],ref=med(t.slice(0,300).flatMap(e=>rim(e.x,e.y))),has=new Set(t.map(e=>e.r+','+e.c));
+  const blank=(X,Y)=>{const a=[];for(let i=0;i<6;i++)for(let j=0;j<6;j++)a.push(dk(X+(i*.06-.02)*px,Y+(j*.06-.02)*py));a.sort((p,q)=>p-q);return a[32]-a[3]<.45*ref};
+  for(let i=0;i<t.length&&t.length<4000;i++)for(const u of[-1,1]){const e=t[i],k=e.r+','+(e.c+u),X=e.x+u*px;if(has.has(k)||X<0||X>w)continue;
+    const q=rim(X,e.y).sort((a,b)=>a-b);if(q[0]>.17*ref&&q[1]>.3*ref&&ref>6&&blank(X,e.y)){has.add(k);t.push({x:X,y:e.y,w:e.w,h:e.h,r:e.r,c:e.c+u})}}
+  return t}
+
+function scan(){
+  const[X,Y,bw,bh]=box||[0,0,c.width,c.height],q=bmp.width/c.width,z=Math.min(3/q,2000/Math.max(bw,bh)),w=Math.round(bw*z),h=Math.round(bh*z),o=document.createElement('canvas');o.width=w;o.height=h;
+  const O=o.getContext('2d',{willReadFrequently:true});O.imageSmoothingQuality='high';O.drawImage(bmp,X*q,Y*q,bw*q,bh*q,0,0,w,h);const D=O.getImageData(0,0,w,h).data;let t=[];
+  for(const T of[45,28,17,10]){const n=lattice(areas(D,w,h,T));if(n.length>t.length*1.02)t=n}
+  if(t.length<4){$('e').hidden=true;return say('Geen raster gevonden. Sleep een kader om het diagram, of gebruik een scherpere afbeelding.')}
+  extend(t,D,w,h);
+  const r0=Math.min(...t.map(e=>e.r)),c0=Math.min(...t.map(e=>e.c)),H=Math.max(...t.map(e=>e.r))-r0+1,W=Math.max(...t.map(e=>e.c))-c0+1;
+  if(H>60||W>30){$('e').hidden=true;return say('Dit raster is te groot: maximaal 60 regels van 30 vakjes.')}
+  const lo=Array(H).fill(99),hi=Array(H).fill(-1),sat=Array.from({length:W},()=>[]);
+  for(const e of t){const r=e.r-r0,u=e.c-c0;lo[r]=Math.min(lo[r],u);hi[r]=Math.max(hi[r],u);
+    const s=[];for(let i=-3;i<4;i++)for(let j=-3;j<4;j++){const p=4*(Math.round(e.y+i*e.h/10)*w+Math.round(e.x+j*e.w/10));s.push(Math.max(D[p],D[p+1],D[p+2])-Math.min(D[p],D[p+1],D[p+2]))}sat[u].push(med(s))}
+  rows=lo.map((l,r)=>[l,hi[r]-l+1]);const S=sat.map(a=>a.length?med(a):0),b=S.indexOf(Math.max(...S)),rest=med(S.filter((_,i)=>i!==b))||0;
+  key=S[b]>rest+25?b:-1;
+  if(key>=0)for(const q of rows){const z=Math.max(q[0]+q[1],key+1);q[0]=Math.min(q[0],key);q[1]=z-q[0]} // every word has a letter in it
+  seen=t.map(e=>[X+(e.x-e.w/2)/z,Y+(e.y-e.h/2)/z,e.w/z,e.h/z]);draw();
+  const n=rows.reduce((s,[,k])=>s+k,0),miss=n-new Set(t.map(e=>e.r+','+e.c)).size;
+  say(`${H} regels en ${n} vakjes gevonden.${key<0?' Geen gekleurde kolom gezien.':''}${miss?` ${miss} vakjes waren onduidelijk en zijn aangevuld, dus kijk het goed na.`:''}`);edit()}
+function draw(){x.drawImage(bmp,0,0,c.width,c.height);x.lineWidth=Math.max(1.5,c.width/600);x.strokeStyle='#d8483e';for(const s of seen)x.strokeRect(...s);if(box){x.strokeStyle='#1b5e3f';x.lineWidth*=2;x.strokeRect(...box)}}
+
+function edit(){$('e').hidden=false;const W=Math.max(...rows.map(([s,n])=>s+n));let t='<div><i class="n"></i>';
+  for(let u=-1;u<=W;u++)t+=u<0||u===W?'<i></i>':`<i class="h${u===key?' y':''}" data-k="${u}">${u+1}</i>`;t+='</div>';
+  rows.forEach(([s,n],r)=>{t+=`<div><i class="n">${r+1}</i>`;for(let u=-1;u<=W;u++){const o=u>=s&&u<s+n;t+=`<i data-r="${r}" data-c="${u}" class="${o?'o':''}${o&&u===key?' y':''}"></i>`}t+='</div>'});$('ed').innerHTML=t}
+$('ed').onclick=e=>{const d=e.target.dataset;if(d.k)key=+d.k===key?-1:+d.k;else if(d.r){const w=rows[d.r],u=+d.c,z=w[0]+w[1]-1;
+    if(u<w[0]){w[1]+=w[0]-u;w[0]=u}else if(u>z)w[1]=u-w[0]+1;else if(u===z&&w[1]>1)w[1]--;else if(u===w[0]&&w[1]>1){w[0]++;w[1]--}else return;
+    const m=Math.min(...rows.map(q=>q[0]));if(m){rows.forEach(q=>q[0]-=m);if(key>=0)key=Math.max(-1,key-m)}
+    if(Math.max(...rows.map(q=>q[0]+q[1]))>30){w[1]=30-w[0]}}
+  else return;edit()};
+$('ra').onclick=()=>{if(rows.length<60){rows.push([...rows[rows.length-1]]);edit()}};$('rd').onclick=()=>{if(rows.length>1){rows.pop();edit()}};
+$('z').onclick=()=>{$('cv').hidden=true;$('f').value='';rows=Array.from({length:8},()=>[0,8]);key=-1;say('');edit()};
+$('f').onchange=async()=>{const f=$('f').files[0];if(!f)return;say('Bezig met uitlezen…');box=null;seen=[];
+  try{bmp=await createImageBitmap(f)}catch{return say('Deze afbeelding kan niet worden geopend.')}
+  const k=Math.min(1,2000/Math.max(bmp.width,bmp.height));c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);$('cv').hidden=false;draw();setTimeout(scan,30)};
+let from=null;const at=e=>{const b=c.getBoundingClientRect();return[Math.max(0,Math.min(c.width,(e.clientX-b.left)*c.width/b.width)),Math.max(0,Math.min(c.height,(e.clientY-b.top)*c.height/b.height))].map(Math.round)};
+c.onpointerdown=e=>{from=at(e);c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(!from)return;const p=at(e);box=[Math.min(p[0],from[0]),Math.min(p[1],from[1]),Math.abs(p[0]-from[0]),Math.abs(p[1]-from[1])];seen=[];draw()};
+c.onpointerup=c.onpointercancel=()=>{if(!from)return;from=null;if(!box||box[2]<30||box[3]<30)box=null;say('Bezig met uitlezen…');setTimeout(scan,30)};
+async function start(b,body){b.disabled=true;say('');
+  try{const r=await fetch('/new',{method:'POST',...(body&&{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});if(!r.ok)throw 0;location.href='/'+(await r.json()).key}
+  catch{say('Dat lukte niet. Probeer het opnieuw.')}b.disabled=false}
+$('b').onclick=()=>start($('b'));
+$('g').onclick=()=>start($('g'),{title:$('ti').value,rows,key});
 }
 </script></body></html>

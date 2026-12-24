@@ -4,7 +4,17 @@ import START from "./start.html";
 
 // Shared answer sheets for the Dr. Denker Kerstpuzzel 2026. No accounts: anyone with a session's link can edit it.
 const ROWS = [[0,10],[0,10],[0,8],[2,8],[2,4],[0,10],[3,7],[2,8],[1,6],[3,10],[1,4],[4,8],[0,11],[0,8],[0,11],[1,6],[0,5],[1,10],[0,8],[1,7],[4,6],[3,5],[1,8],[2,5],[1,5],[0,8],[3,7],[3,5],[1,9],[1,10],[1,9],[4,9],[3,5],[2,9],[2,5],[3,6],[2,10],[2,9],[3,7],[0,6]]; // [first column, number of cells] for words 1-40
-const VALID = new Set(ROWS.flatMap(([s, n], r) => Array.from({ length: n }, (_, i) => `${r},${s + i}`)));
+const KERST = { title: "Dr. Denker samen oplossen", rows: ROWS, key: 4, kerst: true };
+const cellsOf = rows => new Set(rows.flatMap(([s, n], r) => Array.from({ length: n }, (_, i) => `${r},${s + i}`)));
+
+// Only whole numbers and a short title get through, since the grid ends up in the page.
+function cleanGrid(g) {
+  const int = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
+  if (!g || !Array.isArray(g.rows) || !int(g.rows.length, 1, 60) || typeof g.title !== "string") return null;
+  if (!g.rows.every(w => Array.isArray(w) && w.length === 2 && int(w[0], 0, 29) && int(w[1], 1, 30) && w[0] + w[1] <= 30)) return null;
+  if (!int(g.key, -1, 29)) return null;
+  return { title: g.title.trim().slice(0, 60) || "Samen puzzelen", rows: g.rows.map(([s, n]) => [s, n]), key: g.key };
+}
 const VALUE = /^(?:[A-Z0-9]?|IJ)$/;
 const MAX_SOCKETS = 150, STALE_MS = 120000;
 
@@ -13,8 +23,23 @@ export class Puzzle extends DurableObject {
     super(ctx, env);
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS cells (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS clues (id INTEGER PRIMARY KEY, b BLOB NOT NULL)");
+    ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS grid (id INTEGER PRIMARY KEY, j TEXT NOT NULL)");
+    this.load();
     // Answered by the runtime without waking the object.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+
+  load() {
+    const saved = this.ctx.storage.sql.exec("SELECT j FROM grid WHERE id = 1").toArray()[0];
+    this.grid = saved ? JSON.parse(saved.j) : KERST;
+    this.valid = cellsOf(this.grid.rows);
+  }
+
+  getGrid() { return this.grid; }
+
+  setGrid(g) { // only while a session is being created
+    this.ctx.storage.sql.exec("INSERT OR IGNORE INTO grid (id, j) VALUES (1, ?)", JSON.stringify(g));
+    this.load();
   }
 
   cells() {
@@ -60,8 +85,8 @@ export class Puzzle extends DurableObject {
   webSocketMessage(ws, raw) {
     let d;
     try { d = typeof raw === "string" && raw.length <= 16384 ? JSON.parse(raw) : null; } catch {}
-    const ok = d && Number.isInteger(d.n) && (d.cur === "" || VALID.has(d.cur)) && d.cells && typeof d.cells === "object"
-      && Object.entries(d.cells).every(([k, v]) => VALID.has(k) && typeof v === "string" && VALUE.test(v));
+    const ok = d && Number.isInteger(d.n) && (d.cur === "" || this.valid.has(d.cur)) && d.cells && typeof d.cells === "object"
+      && Object.entries(d.cells).every(([k, v]) => this.valid.has(k) && typeof v === "string" && VALUE.test(v));
     if (!ok) return ws.close(1008, "bad message");
     const keys = Object.keys(d.cells);
     for (const k of keys) this.ctx.storage.sql.exec(
@@ -90,13 +115,20 @@ async function session(key, env) {
   return env.PUZZLE.getByName("s:" + key);
 }
 
-// Starts a session; one started from another session takes that session's pictures along, not its answers.
+// Starts a session. One started from another session takes its grid and pictures along, not its answers.
 async function create(request, env, u) {
   if (request.method !== "POST") return new Response(null, { status: 405 });
   if (request.headers.get("Origin") !== u.origin) return new Response("Forbidden", { status: 403 });
+  let own = null;
+  if (request.headers.get("Content-Type") === "application/json") {
+    if (!(Number(request.headers.get("Content-Length")) <= 8192)) return new Response("Te groot", { status: 413 });
+    try { own = cleanGrid(await request.json()); } catch {}
+    if (!own) return new Response("Ongeldig diagram", { status: 400 });
+  }
   const id = hex(crypto.getRandomValues(new Uint8Array(10))), key = id + await check(id, env);
   const from = u.searchParams.has("from") ? await session(u.searchParams.get("from"), env) : null;
-  const pictures = from && await from.getClues();
+  const grid = own ?? (from && await from.getGrid()), pictures = !own && from && await from.getClues();
+  if (grid && !grid.kerst) await (await session(key, env)).setGrid(grid);
   if (pictures) await (await session(key, env)).putClues(pictures);
   return Response.json({ key }, { headers: { "Cache-Control": "no-store" } });
 }
@@ -130,7 +162,8 @@ export default {
     if (puzzle && file === "clues.jpg") return clues(request, puzzle, u);
     if (u.pathname !== "/" && !(puzzle && file === undefined)) return new Response("Niet gevonden", { status: 404 });
     if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405 });
-    return new Response(puzzle ? PAGE : START, { headers: {
+    const page = puzzle ? PAGE.replace("__GRID__", JSON.stringify(await puzzle.getGrid()).replace(/</g, "\\u003c").replace(/\$/g, "\\u0024")) : START;
+    return new Response(page, { headers: {
       "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex",
       "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' ${u.origin.replace(/^http/, "ws")}; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
